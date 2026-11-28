@@ -1390,7 +1390,7 @@ void print_final_report(int passo, unsigned long long checksum, Metrics *vetor_t
  */
 void calculate_faixas_de_celulas(
   InputConfigs* configs,
-  int size, int rank, int tamanho_faixa_de_celulas_base, int remainder,
+  int size, int tamanho_faixa_de_celulas_base, int remainder,
   int *sendv_posicao_celulas, int *offset_posicao_celulas, 
   int *sendv_posicao_vet_ativacao, int *offset_posicao_vet_ativacao
 ) {
@@ -1407,6 +1407,8 @@ void calculate_faixas_de_celulas(
     sendv_posicao_vet_ativacao[r] = r_rows * C;
     offset_posicao_vet_ativacao[r] = offset_rows * C;
     offset_rows += r_rows;
+
+    // printf("Faixa: %d | Total de linhas: %d\n", offset_rows, r_rows);
   }
 }
 
@@ -1453,7 +1455,7 @@ int mpi_run_simulation(InputConfigs* configs, int rank, int size) {
     }
 
     calculate_faixas_de_celulas(
-      configs, size, rank, tamanho_faixa_de_celulas_base, remainder,
+      configs, size, tamanho_faixa_de_celulas_base, remainder,
       sendv_posicao_celulas, offset_posicao_celulas, 
       sendv_posicao_vet_ativacao, offset_posicao_vet_ativacao
     );
