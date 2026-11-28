@@ -814,11 +814,11 @@ Celula *build_linear_state_matrix(InputConfigs* configs) {
 
 
 Metrics *build_metrics_vector(InputConfigs* configs) {
-  Metrics *vector = malloc(configs->L * configs->C * sizeof(Metrics));
+  Metrics *vector = malloc((configs->P + 1) * sizeof(Metrics));
   if (!vector) return NULL;
 
   // Inicializar com 0
-  for (unsigned long long i = 0; i < (configs->L * configs->C); i++) {
+  for (unsigned long long i = 0; i < configs->P + 1; i++) {
     vector[i].CONTENCAO = 0;
     vector[i].EM_CHAMAS = 0;
     vector[i].INTACTAS = 0;
@@ -934,9 +934,9 @@ float calculate_percentual_protegido(int passo, Metrics* vetor_tempo) {
 }
 
 int calculate_max_ignicoes(int passo, Metrics* vetor_tempo, int* passo_max_ign) {
-  int max_ignicoes = vetor_tempo[0].TOTAL_IGNICOES;
-  int passo_max = 0;
-  *passo_max_ign = 0;
+  int max_ignicoes = 0;
+  int passo_max = -1;
+  *passo_max_ign = -1;
   for (int i = 0; i < passo; i++) {
     if (vetor_tempo[i].TOTAL_IGNICOES > max_ignicoes) {
       max_ignicoes = vetor_tempo[i].TOTAL_IGNICOES;
@@ -1221,13 +1221,13 @@ int run_simulation(
           const int idx = i * C + j;
           const int estado_atual = matrix_atual[idx].ID_ESTADO;
           matrix_proximo[idx].ID_ESTADO = estado_atual;
+          matrix_proximo[idx].TEMPO_QUEIMA = matrix_atual[idx].TEMPO_QUEIMA;
 
           if (estado_atual == 2) {
-            const int tempo = matrix_proximo[idx].TEMPO_QUEIMA;
+            const int tempo = matrix_atual[idx].TEMPO_QUEIMA - 1;
+            matrix_proximo[idx].TEMPO_QUEIMA = tempo;
             if (tempo == 0) {
               matrix_proximo[idx].ID_ESTADO = 3;
-            } else {
-              matrix_proximo[idx].TEMPO_QUEIMA = tempo - 1;
             }
           } else 
           if (estado_atual == 1) {
@@ -1333,7 +1333,7 @@ unsigned long long calculate_checksum(InputConfigs* configs, Celula* matrix_esta
   unsigned long long checksum = 0;
   for (long long i = 0; i < configs->L * configs->C; i++) {
     checksum = checksum*31ULL + (unsigned long long)matrix_estado_atual[i].ID_ESTADO;
-    checksum = checksum*31ULL + (unsigned long long)vetor_tempo_atual[i].PASSO;
+    checksum = checksum*31ULL + (unsigned long long)matrix_estado_atual[i].TEMPO_QUEIMA;
   }
   return checksum;
 }
@@ -1352,13 +1352,15 @@ void cleanup_simulation_setup(InputConfigs *configs, Celula *matrix_estado_atual
 void print_final_report(int passo, unsigned long long checksum, Metrics *vetor_tempo) {
   int passo_max_ignicao = 0;
   int max_ignicoes = calculate_max_ignicoes(passo, vetor_tempo, &passo_max_ignicao);
+  long long total_ignicoes = 0;
+  for (int i = 0; i < passo; i++) total_ignicoes += vetor_tempo[i].TOTAL_IGNICOES;
   printf("passos: %d\n", passo);
   printf("nao_combustiveis: %d\n", vetor_tempo[passo].NAO_COMBUSTIVEIS);
   printf("intactas: %d\n", vetor_tempo[passo].INTACTAS);
   printf("em_chamas: %d\n", vetor_tempo[passo].EM_CHAMAS);
   printf("queimadas: %d\n", vetor_tempo[passo].QUEIMADAS);
   printf("contencao: %d\n", vetor_tempo[passo].CONTENCAO);
-  printf("total_ignicoes: %d\n", vetor_tempo[passo].TOTAL_IGNICOES);
+  printf("total_ignicoes: %lld\n", total_ignicoes);
   printf("pico_ignicoes: %d %d\n", passo_max_ignicao, max_ignicoes);
   printf("percentual_queimado: %.2f\n", calculate_percentual_queimado(passo, vetor_tempo));
   printf("percentual_protegido: %.2f\n", calculate_percentual_protegido(passo, vetor_tempo));
